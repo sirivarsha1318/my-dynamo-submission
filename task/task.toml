@@ -1,0 +1,39 @@
+artifacts = ["/app/results.json"]  # paths the verifier reads from the agent (e.g. ["/app/output.json"]) — must be above the first [section]
+
+[task]
+name = "dynamo/python-async-migration"  # required format: org/name (Harbor needs the slash); name part lowercase kebab-case, <=3 words
+description = "Migrate a concurrent Python pipeline from threading to asyncio, avoiding event loop blocking."                 # one-line summary of the task
+
+[metadata]
+# --- Pre-seeded for you when this repo was created — DO NOT EDIT ---
+category = "Software Engineering"                      # diversity category, assigned to your task by the Dynamo team
+subcategory = "Porting and Migration"                   # diversity subcategory, assigned by the Dynamo team
+# --- Fixed for this dataset — LEAVE AS-IS ---
+model_tested = "Opus-4.8"           # difficulty-benchmarking model (do not change)
+agent_tested = "Terminus-2"        # difficulty-benchmarking agent (do not change)
+# --- You fill these in ---
+# task_objective / artifact_type: pick from .dynamo/diversity-taxonomy.toml (lowercase snake_case).
+task_objective = ["migrate", "refactor"]                # e.g. ["implement", "debug"]
+artifact_type = ["single_script_or_program"]                 # e.g. ["codebase", "configuration_file"]
+expert_time_estimate_hours = 1     # best-case hours for a focused domain expert with the intended insight
+difficulty_explanation = "Naive syntax translation results in flawed code (event loop blocking, resource exhaustion). Agent must correctly manage aiohttp.ClientSession and asyncio.Semaphore."        # why this task is hard for agents and humans
+solution_explanation = "Refactor entry point to create a single aiohttp.ClientSession, pass it to workers. Replace threading.BoundedSemaphore with asyncio.Semaphore inside the main coroutine, and use asyncio.sleep instead of time.sleep."          # high-level approach and key insights
+verification_explanation = "A local mock server tracks connections and timing. The script must produce correct output, not block the event loop (fail if >2.5s), reuse the session (fail if >5 connections), and respect concurrency limits."      # how the tests verify correctness
+
+[verifier]
+timeout_sec = 120.0                # increase based on your test suite's runtime demands
+# Canonical TB2: the verifier runs in the environment image (no separate tests/Dockerfile).
+# Harbor overlays tests/ at verify time; leave environment_mode unset for this shared model.
+
+[agent]
+timeout_sec = 1800.0                # raise for hard tasks — agents may run for many minutes or hours
+
+
+[environment]
+build_timeout_sec = 600.0          # max seconds for the Docker build
+cpus = 1                           # increase for parallel/compute-heavy workloads
+memory_mb = 2048                   # increase for large datasets or in-memory processing
+storage_mb = 10240                 # increase for tasks with large files or build artifacts
+gpus = 0                           # max 1, expect H100
+allow_internet = true              # open internet is available to the agent
+mcp_servers = []                   # optional MCP servers to expose to the agent
